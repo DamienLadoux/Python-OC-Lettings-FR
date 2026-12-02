@@ -17,7 +17,7 @@ Le projet vise cinq résultats :
 - Repère les consignes locales supplémentaires (`AGENTS.md`) et les commandes existantes de lancement, tests, couverture et lint.
 - Distingue les faits observés dans le dépôt des exigences du cahier des charges et des décisions encore à prendre. Ne prétends pas avoir vérifié un service distant ou un déploiement sans preuve.
 - Procède par petites étapes : explique brièvement le but, les fichiers concernés et les risques liés aux migrations ou au déploiement avant une modification importante.
-- Prend connaissance du fichier 'NOTES.md'
+- Prend connaissance du fichier 'NOTE.md'
 
 ## Après chaque intervention
 - Si nécessaire, mets à jour le fichier NOTE.md pour t'en servir comme retour d'expérience et suivi de l'avancée du code 

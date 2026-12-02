@@ -94,8 +94,36 @@ de la base, supprimée après le test. Flake8 reste en échec sur 17 violations
 préexistantes dans `settings.py`, les vues historiques et le squelette
 `profiles`; aucune violation ne vient de l'application `lettings`.
 
-La prochaine tranche d'architecture est le déplacement de `Profile` vers
-l'application `profiles`, selon la même méthode contrôlée.
+## Finalisation de l'application `profiles`
+
+Le déplacement de `Profile` a été réalisé le 2 décembre 2026 selon la même
+méthode contrôlée :
+
+- `oc_lettings_site/0003_disable_legacy_profile_reverse_relation` désactive
+  temporairement l'accès inverse de l'ancien modèle pour éviter le conflit
+  entre les deux relations `User.profile` ;
+- `profiles/0001_initial` crée la nouvelle table et
+  `profiles/0002_copy_legacy_data` copie les profils avec leurs identifiants,
+  `user_id` et villes favorites ;
+- la migration de données possède une opération inverse testée ;
+- les vues, URL, templates, liens et l'administration utilisent maintenant
+  l'application `profiles` et son espace de noms ;
+- les chemins publics `/profiles/` et `/profiles/<username>/` sont inchangés ;
+- `oc_lettings_site/0004_delete_legacy_profile_model` supprime l'ancienne
+  table après la copie ;
+- les fichiers désormais inutiles `oc_lettings_site/admin.py`,
+  `oc_lettings_site/models.py` et `oc_lettings_site/tests.py` ont été retirés.
+
+Validation finale de l'architecture modulaire : 6 adresses, 6 locations et
+4 profils sont conservés ; les anciennes tables métier sont absentes ; les
+pages d'accueil, de locations et de profils répondent en 200 ; l'admin répond
+par la redirection de connexion attendue ; `python manage.py check`, le
+contrôle des migrations, les 8 tests et Flake8 réussissent. Le retour arrière
+et la réapplication des migrations `profiles` ont été validés sur une copie
+temporaire de la base, supprimée après le test.
+
+L'étape 1 d'architecture modulaire est terminée. Ne pas entamer automatiquement
+l'étape 2 sans demande explicite.
 
 ## Garde-fous pour la reprise
 
