@@ -1,3 +1,5 @@
+"""Database models for addresses and lettings."""
+
 from django.db import models
 from django.core.validators import MaxValueValidator, MinLengthValidator
 
@@ -14,6 +16,11 @@ class Address(models.Model):
         max_length=3,
         validators=[MinLengthValidator(3)],
     )
+
+    class Meta:
+        """Provide human-readable model labels to Django."""
+
+        verbose_name_plural = 'addresses'
 
     def __str__(self):
         """Return the street number and street name."""

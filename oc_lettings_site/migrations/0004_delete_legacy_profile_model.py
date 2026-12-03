@@ -1,7 +1,10 @@
+"""Remove the historical Profile table after its data transfer."""
+
 from django.db import migrations
 
 
 class Migration(migrations.Migration):
+    """Delete the obsolete Profile model state."""
 
     dependencies = [
         (

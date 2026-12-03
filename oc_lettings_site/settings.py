@@ -1,3 +1,5 @@
+"""Django settings for the Orange County Lettings website."""
+
 import os
 
 from pathlib import Path

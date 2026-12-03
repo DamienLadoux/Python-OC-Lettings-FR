@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Page not found{% endblock title %}
+
+{% block content %}
+<div class="container px-5 py-5 text-center">
+    <h1 class="page-header-ui-title mb-3 display-6">Page not found</h1>
+    <p>The page you requested does not exist or has been moved.</p>
+    <a class="btn fw-500 btn-primary" href="{% url 'index' %}">Back to home</a>
+</div>
+{% endblock content %}

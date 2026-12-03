@@ -1,3 +1,5 @@
+"""Tests for the lettings models, URLs, views, and administration."""
+
 from django.contrib import admin
 from django.test import TestCase
 from django.urls import reverse
@@ -27,6 +29,10 @@ class LettingModelTests(TestCase):
         """Return readable labels for addresses and lettings."""
         self.assertEqual(str(self.address), '10 Main Street')
         self.assertEqual(str(self.letting), 'Test letting')
+
+    def test_address_plural_name(self):
+        """Use the correct English plural in the administration."""
+        self.assertEqual(Address._meta.verbose_name_plural, 'addresses')
 
     def test_models_are_registered_in_admin(self):
         """Expose the moved models in the Django administration."""
@@ -74,3 +80,11 @@ class LettingViewTests(TestCase):
         self.assertTemplateUsed(response, 'lettings/letting.html')
         self.assertContains(response, self.letting.title)
         self.assertContains(response, self.letting.address.street)
+
+    def test_unknown_letting_returns_404(self):
+        """Return a not-found response when the letting does not exist."""
+        url = reverse('lettings:letting', args=[9999])
+
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 404)

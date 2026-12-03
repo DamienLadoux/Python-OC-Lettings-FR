@@ -1,9 +1,12 @@
+"""Disable the obsolete reverse relation before moving Profile."""
+
 from django.conf import settings
 from django.db import migrations, models
 import django.db.models.deletion
 
 
 class Migration(migrations.Migration):
+    """Avoid a temporary collision on Django's User.profile accessor."""
 
     dependencies = [
         ('oc_lettings_site', '0002_delete_legacy_lettings_models'),

@@ -1,3 +1,5 @@
+"""Copy historical address and letting rows to the modular application."""
+
 from django.db import migrations
 
 
@@ -62,6 +64,7 @@ def restore_legacy_lettings(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+    """Run the reversible transfer of historical letting data."""
 
     dependencies = [
         ('lettings', '0001_initial'),

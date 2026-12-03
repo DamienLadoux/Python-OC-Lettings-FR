@@ -1,3 +1,5 @@
+"""Copy historical profile rows to the modular application."""
+
 from django.db import migrations
 
 
@@ -34,6 +36,7 @@ def restore_legacy_profiles(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+    """Run the reversible transfer of historical profile data."""
 
     dependencies = [
         ('profiles', '0001_initial'),

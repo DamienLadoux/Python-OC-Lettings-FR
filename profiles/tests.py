@@ -1,3 +1,5 @@
+"""Tests for the profiles model, URLs, views, and administration."""
+
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -69,3 +71,11 @@ class ProfileViewTests(TestCase):
         self.assertTemplateUsed(response, 'profiles/profile.html')
         self.assertContains(response, self.profile.user.username)
         self.assertContains(response, self.profile.favorite_city)
+
+    def test_unknown_profile_returns_404(self):
+        """Return a not-found response when the profile does not exist."""
+        url = reverse('profiles:profile', args=['unknown-user'])
+
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 404)

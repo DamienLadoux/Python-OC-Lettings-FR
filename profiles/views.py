@@ -1,4 +1,6 @@
-from django.shortcuts import render
+"""Views for listing profiles and displaying their details."""
+
+from django.shortcuts import get_object_or_404, render
 
 from .models import Profile
 
@@ -12,6 +14,6 @@ def index(request):
 
 def profile(request, username):
     """Display the profile associated with a username."""
-    selected_profile = Profile.objects.get(user__username=username)
+    selected_profile = get_object_or_404(Profile, user__username=username)
     context = {'profile': selected_profile}
     return render(request, 'profiles/profile.html', context)

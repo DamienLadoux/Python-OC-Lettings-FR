@@ -125,6 +125,30 @@ temporaire de la base, supprimée après le test.
 L'étape 1 d'architecture modulaire est terminée. Ne pas entamer automatiquement
 l'étape 2 sans demande explicite.
 
+## Étape 2 — premier lot qualité, erreurs et tests
+
+Travail lancé le 3 décembre 2026 à la demande de l'utilisateur :
+
+- `coverage==7.6.1` a été ajouté aux prérequis, sans modifier `setup.cfg` ;
+- la mesure initiale était de 91 % avec 8 tests, en excluant les tests et les
+  migrations du rapport ;
+- le test factice historique avait déjà été supprimé pendant l'étape 1 ;
+- des tests ont été ajoutés pour l'accueil, la pluralisation, les objets
+  `Letting`/`Profile` absents et les gestionnaires 404/500 ;
+- les vues de détail utilisent maintenant `get_object_or_404` ;
+- des pages `404.html` et `500.html` personnalisées et leurs gestionnaires ont
+  été ajoutés, avec une vérification 404 sous `DEBUG=False` ;
+- `Address.Meta.verbose_name_plural = 'addresses'` corrige `Addresss` dans
+  l'administration ; la migration `lettings/0003_auto_20261203_1302.py` ne
+  modifie que l'état de cette métadonnée et a été appliquée localement ;
+- des docstrings concises ont été ajoutées aux modules, classes et fonctions
+  Python du projet ; un contrôle AST ne signale plus aucun oubli.
+
+Après ce premier lot, 14 tests passent, Flake8 passe sans modification de sa
+configuration, `manage.py check` réussit et la couverture mesurée est de 93 %.
+Le reste de l'étape 2 (scénarios complémentaires et seuil de couverture dans la
+CI) doit attendre la prochaine demande.
+
 ## Garde-fous pour la reprise
 
 Avant toute modification, établir une référence vérifiée : état Git,
