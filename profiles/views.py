@@ -1,8 +1,13 @@
 """Render the profile list and detail pages."""
 
+import logging
+
+from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 
 from .models import Profile
+
+logger = logging.getLogger(__name__)
 
 
 def index(request):
@@ -32,6 +37,10 @@ def profile(request, username):
     Raises:
         Http404: If no profile belongs to ``username``.
     """
-    selected_profile = get_object_or_404(Profile, user__username=username)
+    try:
+        selected_profile = get_object_or_404(Profile, user__username=username)
+    except Http404:
+        logger.warning('Profile not found.')
+        raise
     context = {'profile': selected_profile}
     return render(request, 'profiles/profile.html', context)

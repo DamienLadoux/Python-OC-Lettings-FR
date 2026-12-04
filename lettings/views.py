@@ -1,8 +1,13 @@
 """Render the letting list and detail pages."""
 
+import logging
+
+from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 
 from .models import Letting
+
+logger = logging.getLogger(__name__)
 
 
 def index(request):
@@ -32,7 +37,11 @@ def letting(request, letting_id):
     Raises:
         Http404: If no letting matches ``letting_id``.
     """
-    selected_letting = get_object_or_404(Letting, id=letting_id)
+    try:
+        selected_letting = get_object_or_404(Letting, id=letting_id)
+    except Http404:
+        logger.warning('Letting not found.', extra={'letting_id': letting_id})
+        raise
     context = {
         'title': selected_letting.title,
         'address': selected_letting.address,

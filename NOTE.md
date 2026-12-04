@@ -190,3 +190,51 @@ Organisation cible des templates à confirmer lors de l'implémentation :
 les collisions entre les deux fichiers nommés `index.html`. Les URL racines
 doivent inclure les URL propres aux applications avec leurs espaces de noms,
 sans changer les chemins visibles par les utilisateurs.
+
+## Étape 3 — Sentry et journalisation
+
+Travail réalisé le 4 décembre 2026 :
+
+- le projet distant Sentry `oc-lettings-site`, de plateforme `python-django`,
+  a été créé dans l'organisation de l'utilisateur avec son accord explicite ;
+- `sentry-sdk==3.0.2`, dernière version PyPI compatible avec Python 3.8 au
+  moment de l'intégration, a été ajouté à `requirements.txt` ;
+- le SDK est initialisé dans `settings.py` uniquement lorsque `SENTRY_DSN` est
+  défini ; aucune valeur de DSN, aucun jeton ni code de handoff n'est stocké
+  dans le dépôt ;
+- les variables `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE` et
+  `SENTRY_TRACES_SAMPLE_RATE` configurent respectivement l'environnement, la
+  version et l'échantillonnage des traces ; le taux par défaut est de `1.0` en
+  développement et de `0.1` lorsque `DJANGO_DEBUG=False` ;
+- la collecte Sentry des identités utilisateur, cookies, paramètres d'URL,
+  corps HTTP et variables locales de pile est désactivée pour limiter les
+  données personnelles et sensibles envoyées ;
+- le module standard `logging` écrit sur la console à partir du niveau défini
+  par `DJANGO_LOG_LEVEL` (`INFO` par défaut), alimente les logs Sentry et crée
+  un événement Sentry à partir des logs `ERROR` et supérieurs ;
+- les vues de détail journalisent au niveau `WARNING` les locations et profils
+  absents ; le profil demandé n'est pas inclus dans le message afin d'éviter
+  d'envoyer un nom d'utilisateur ; les tests 404 existants vérifient ces logs ;
+- la clé Django historique codée en dur a été retirée. Une clé de développement
+  non secrète reste disponible sous `DEBUG=True`, mais `DJANGO_SECRET_KEY` est
+  obligatoire lorsque `DJANGO_DEBUG=False` ;
+- le `README` documente la configuration locale, les variables à fournir en
+  production, les choix de confidentialité et la méthode de vérification.
+
+Vérification réelle de bout en bout : Django a été lancé avec le DSN récupéré
+par la CLI Sentry, puis une route temporaire a levé l'exception identifiable
+`Sentry test error 20261204-1419`. L'événement a été confirmé sous l'identifiant
+`OC-LETTINGS-SITE-1` : exception `RuntimeError`, trace attachée et pile lisible
+pointant vers la fonction temporaire avec son contexte source. Deux logs
+`ERROR` de la requête HTTP 500 ont aussi été retrouvés dans Sentry. La route et
+la fonction temporaires ont ensuite été supprimées du code.
+
+Audit final après suppression de la route : 17 tests réussissent, couverture
+93 %, Flake8 réussi, `manage.py check` réussi en développement et avec
+`DJANGO_DEBUG=False`, aucune migration manquante, et aucune occurrence du DSN,
+du code de handoff ou de la route temporaire dans les fichiers du dépôt.
+
+Le déploiement de cette configuration et la définition de `SENTRY_RELEASE`
+avec le hash du commit restent à effectuer pendant l'étape 4 CI/CD. Aucun
+push n'a été effectué pour ce lot, isolé sur la branche
+`feature/sentry-monitoring`.

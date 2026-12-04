@@ -62,6 +62,54 @@ Dans le reste de la documentation sur le développement local, il est supposé q
 Le rapport exclut les tests et les migrations. La commande `coverage report`
 échoue si la couverture est inférieure à 81 %.
 
+#### Surveillance Sentry et journalisation
+
+Sentry reçoit les erreurs non gérées, les traces de performance et les logs
+produits par le module standard `logging`. Le DSN et les autres valeurs propres
+à un environnement ne doivent jamais être ajoutés au dépôt.
+
+Configuration locale sous PowerShell :
+
+- `$env:SENTRY_DSN="DSN fourni par le projet Sentry"`
+- `$env:SENTRY_ENVIRONMENT="development"`
+- `$env:SENTRY_TRACES_SAMPLE_RATE="1.0"`
+- `python manage.py runserver`
+
+Sous macOS ou Linux, utiliser les mêmes noms avec `export`, par exemple
+`export SENTRY_ENVIRONMENT=development`.
+
+Variables disponibles :
+
+- `SENTRY_DSN` active l'envoi vers Sentry ; sans cette variable, l'application
+  continue de fonctionner sans envoyer de données ;
+- `SENTRY_ENVIRONMENT` distingue notamment `development`, `staging` et
+  `production` ;
+- `SENTRY_RELEASE` associe les erreurs à une version déployée, idéalement le
+  hash du commit ;
+- `SENTRY_TRACES_SAMPLE_RATE` vaut `1.0` par défaut en développement et `0.1`
+  lorsque `DJANGO_DEBUG=False` ;
+- `DJANGO_LOG_LEVEL` contrôle le seuil des logs de la console et vaut `INFO`
+  par défaut.
+
+La configuration n'envoie pas les identités utilisateur, cookies, paramètres
+d'URL, corps HTTP ni variables locales de pile. Les logs ne doivent jamais
+contenir de mot de passe, jeton, DSN ou donnée personnelle inutile. Les
+ressources métier absentes produisent un log `WARNING` ; les logs `ERROR` et
+supérieurs créent aussi un événement Sentry.
+
+Pour la production, définir au minimum `DJANGO_DEBUG=False`, une valeur secrète
+et unique dans `DJANGO_SECRET_KEY`, `SENTRY_DSN`,
+`SENTRY_ENVIRONMENT=production`, `SENTRY_RELEASE` et un taux de traces adapté.
+Le démarrage est volontairement refusé si `DJANGO_SECRET_KEY` manque lorsque
+le mode debug est désactivé.
+
+Pour vérifier l'intégration, lancer l'application avec le DSN, provoquer une
+exception identifiable depuis une route temporaire, puis confirmer dans les
+pages **Issues**, **Traces** et **Logs** du projet Sentry que l'erreur, sa pile
+et la requête sont présentes. Supprimer ensuite immédiatement cette route de
+test : une route qui provoque volontairement une erreur ne doit jamais être
+exposée en production.
+
 #### Base de données
 
 - `cd /path/to/Python-OC-Lettings-FR`

@@ -86,6 +86,8 @@ class ProfileViewTests(TestCase):
         """Return a not-found response when the profile does not exist."""
         url = reverse('profiles:profile', args=['unknown-user'])
 
-        response = self.client.get(url)
+        with self.assertLogs('profiles.views', level='WARNING') as logs:
+            response = self.client.get(url)
 
         self.assertEqual(response.status_code, 404)
+        self.assertIn('Profile not found.', logs.output[0])
