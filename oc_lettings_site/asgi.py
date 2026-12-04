@@ -1,3 +1,5 @@
+"""Expose the ASGI application used by asynchronous web servers."""
+
 import os
 
 from django.core.asgi import get_asgi_application

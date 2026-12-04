@@ -53,6 +53,15 @@ Dans le reste de la documentation sur le développement local, il est supposé q
 - `source venv/bin/activate`
 - `pytest`
 
+#### Couverture des tests
+
+- `coverage erase`
+- `coverage run -m pytest`
+- `coverage report`
+
+Le rapport exclut les tests et les migrations. La commande `coverage report`
+échoue si la couverture est inférieure à 81 %.
+
 #### Base de données
 
 - `cd /path/to/Python-OC-Lettings-FR`

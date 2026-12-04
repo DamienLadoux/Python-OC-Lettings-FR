@@ -1,0 +1,192 @@
+# Suivi de travail — OC Lettings
+
+## Source de vérité pour l'étape 1
+
+L'annexe du cahier des charges transmise le 2 décembre 2026 confirme les noms
+des applications métier au pluriel : `lettings` et `profiles`. Il n'y a donc
+plus d'ambiguïté avec les variantes `letting` et `profile` mentionnées dans
+les documents antérieurs.
+
+Le package de configuration existant doit conserver son nom réel,
+`oc_lettings_site` (avec `lettings` au pluriel), ainsi que
+`ROOT_URLCONF = 'oc_lettings_site.urls'`. La forme `oc_letting_site` présente
+dans une ligne d'`AGENTS.md` est une coquille et ne doit pas provoquer de
+renommage.
+
+Exigences confirmées pour cette pure refactorisation :
+
+- créer/utiliser `lettings` pour `Address` et `Letting` ;
+- créer/utiliser `profiles` pour `Profile` ;
+- transférer les données existantes par des migrations Django, sans SQL brut
+  ni `RunSQL()` ;
+- supprimer les anciennes tables uniquement après transfert et vérification
+  des données ;
+- déplacer les templates dans les dossiers propres à chaque application ;
+- déplacer les URL et vues métier dans les nouvelles applications, créer les
+  espaces de noms et conserver les chemins publics existants ;
+- renommer les vues `lettings_index` et `profiles_index` en `index`, et leurs
+  templates respectifs en `index.html` ;
+- retirer d'`oc_lettings_site` uniquement les fichiers devenus inutiles après
+  vérification de toutes leurs références ;
+- préserver strictement l'apparence, les fonctionnalités, les données et
+  l'administration ; conserver pytest et Flake8 opérationnels.
+
+## État observé avant poursuite
+
+- Branche : `refactor/modular-architecture`, suivie sur
+  `origin/refactor/modular-architecture` ; dernier commit observé : `1c917e7`.
+- Environnement à utiliser : `venv\Scripts\python.exe` dans la racine du
+  dépôt, sous Python 3.8.10. Ne pas utiliser le `.venv` Python 3.14 situé dans
+  le dossier parent `Project13`.
+- `lettings` et `profiles` existent et figurent dans `INSTALLED_APPS`.
+  `lettings` contient désormais les nouveaux modèles `Address` et `Letting` ;
+  `profiles` est encore un squelette Django.
+- Les modèles historiques `Address`, `Letting` et `Profile`, les vues et toutes
+  les URL métier sont encore dans `oc_lettings_site`. Les anciens modèles
+  `Address` et `Letting` ne doivent pas encore être supprimés.
+- Tous les templates sont encore dans le dossier global `templates/`.
+- Les migrations `lettings/0001_initial` et
+  `lettings/0002_copy_legacy_data` ont été créées et appliquées localement.
+  La seconde utilise `RunPython`, sans SQL brut, et conserve les clés
+  primaires et les relations vers les adresses.
+
+## Validation du lot de migration `lettings`
+
+Contrôles exécutés le 2 décembre 2026 avec Python 3.8.10 :
+
+- référence avant migration : 6 adresses, 6 locations, 4 profils et aucune
+  location sans adresse ;
+- après migration : 6 nouvelles adresses et 6 nouvelles locations ;
+- comparaison de tous les champs des adresses : identique ;
+- comparaison des identifiants, titres et `address_id` des locations :
+  identique ;
+- `python manage.py check` : réussi ;
+- `python manage.py makemigrations --check --dry-run` : aucun changement
+  détecté ;
+- `pytest` : 1 test réussi (seulement le test factice historique) ;
+- Flake8 : toujours en échec sur 25 violations préexistantes hors du nouveau
+  fichier de modèles ; le squelette `lettings/models.py` ne produit plus son
+  ancienne erreur d'import inutilisé.
+
+## Finalisation de l'application `lettings`
+
+La tranche suivante a été réalisée le 2 décembre 2026 :
+
+- les vues de liste et de détail utilisent `lettings.models.Letting` ;
+- les routes sont dans `lettings/urls.py`, sous l'espace de noms `lettings` ;
+- les chemins publics `/lettings/` et `/lettings/<id>/` sont inchangés ;
+- les templates sont dans `lettings/templates/lettings/` et les anciens
+  templates globaux ont été supprimés ;
+- tous les liens utilisent `lettings:index` ou `lettings:letting` ;
+- `Address` et `Letting` sont enregistrés dans l'administration depuis
+  `lettings/admin.py` ;
+- 4 tests ciblés couvrent les modèles, l'administration, les URL et les vues ;
+- la migration de copie possède maintenant une opération inverse testée ;
+- `oc_lettings_site/0002_delete_legacy_lettings_models` dépend explicitement
+  de la migration de copie, puis supprime les anciennes tables.
+
+Validation après suppression : les anciennes tables sont absentes, les
+nouvelles tables conservent 6 adresses et 6 locations avec les relations
+`(1,1)` à `(6,6)`, et les cinq pages publiques contrôlées répondent en 200.
+`python manage.py check`, le contrôle des migrations et les 5 tests réussissent.
+Un aller-retour des migrations a également été validé sur une copie temporaire
+de la base, supprimée après le test. Flake8 reste en échec sur 17 violations
+préexistantes dans `settings.py`, les vues historiques et le squelette
+`profiles`; aucune violation ne vient de l'application `lettings`.
+
+## Finalisation de l'application `profiles`
+
+Le déplacement de `Profile` a été réalisé le 2 décembre 2026 selon la même
+méthode contrôlée :
+
+- `oc_lettings_site/0003_disable_legacy_profile_reverse_relation` désactive
+  temporairement l'accès inverse de l'ancien modèle pour éviter le conflit
+  entre les deux relations `User.profile` ;
+- `profiles/0001_initial` crée la nouvelle table et
+  `profiles/0002_copy_legacy_data` copie les profils avec leurs identifiants,
+  `user_id` et villes favorites ;
+- la migration de données possède une opération inverse testée ;
+- les vues, URL, templates, liens et l'administration utilisent maintenant
+  l'application `profiles` et son espace de noms ;
+- les chemins publics `/profiles/` et `/profiles/<username>/` sont inchangés ;
+- `oc_lettings_site/0004_delete_legacy_profile_model` supprime l'ancienne
+  table après la copie ;
+- les fichiers désormais inutiles `oc_lettings_site/admin.py`,
+  `oc_lettings_site/models.py` et `oc_lettings_site/tests.py` ont été retirés.
+
+Validation finale de l'architecture modulaire : 6 adresses, 6 locations et
+4 profils sont conservés ; les anciennes tables métier sont absentes ; les
+pages d'accueil, de locations et de profils répondent en 200 ; l'admin répond
+par la redirection de connexion attendue ; `python manage.py check`, le
+contrôle des migrations, les 8 tests et Flake8 réussissent. Le retour arrière
+et la réapplication des migrations `profiles` ont été validés sur une copie
+temporaire de la base, supprimée après le test.
+
+L'étape 1 d'architecture modulaire est terminée. Ne pas entamer automatiquement
+l'étape 2 sans demande explicite.
+
+## Étape 2 — premier lot qualité, erreurs et tests
+
+Travail lancé le 3 décembre 2026 à la demande de l'utilisateur :
+
+- `coverage==7.6.1` a été ajouté aux prérequis, sans modifier `setup.cfg` ;
+- la mesure initiale était de 91 % avec 8 tests, en excluant les tests et les
+  migrations du rapport ;
+- le test factice historique avait déjà été supprimé pendant l'étape 1 ;
+- des tests ont été ajoutés pour l'accueil, la pluralisation, les objets
+  `Letting`/`Profile` absents et les gestionnaires 404/500 ;
+- les vues de détail utilisent maintenant `get_object_or_404` ;
+- des pages `404.html` et `500.html` personnalisées et leurs gestionnaires ont
+  été ajoutés, avec une vérification 404 sous `DEBUG=False` ;
+- `Address.Meta.verbose_name_plural = 'addresses'` corrige `Addresss` dans
+  l'administration ; la migration `lettings/0003_auto_20261203_1302.py` ne
+  modifie que l'état de cette métadonnée et a été appliquée localement ;
+- des docstrings concises ont été ajoutées aux modules, classes et fonctions
+  Python du projet ; un contrôle AST ne signale plus aucun oubli.
+
+Après ce premier lot, 14 tests passent, Flake8 passe sans modification de sa
+configuration, `manage.py check` réussit et la couverture mesurée est de 93 %.
+Le reste de l'étape 2 (scénarios complémentaires et seuil de couverture dans la
+CI) doit attendre la prochaine demande.
+
+### Complément de validation du 4 décembre 2026
+
+- le test 500 appelle désormais une route de test qui lève une exception et
+  vérifie tout le parcours HTTP sous `DEBUG=False` jusqu'au template `500.html` ;
+- trois tests de validation ciblés couvrent les règles principales d'`Address`,
+  la longueur du titre de `Letting` et celle de la ville de `Profile` ;
+- `.coveragerc` limite la mesure aux trois applications, exclut tests et
+  migrations, affiche les lignes manquantes et impose `fail_under = 81` ;
+- les commandes de couverture sont documentées dans le `README` ;
+- audit complet réussi : 17 tests, couverture 93 %, Flake8, contrôle Django et
+  contrôle des migrations ; les 6 adresses, 6 locations et 4 profils sont
+  toujours présents et aucune docstring ne manque.
+
+### Audit des docstrings du 4 décembre 2026
+
+Les docstrings ont été relues selon la convention transmise par l'utilisateur :
+résumé à l'impératif terminé par un point, puis informations utiles sur les
+paramètres, retours et exceptions. Les vues, fonctions de migration, modèles et
+point d'entrée `manage.py` ont été précisés. Les tests conservent une docstring
+courte lorsqu'ils ne reçoivent aucun paramètre métier et ne retournent aucune
+valeur utile. Un contrôle AST confirme que chaque module, classe et fonction a
+une docstring dont le résumé se termine par un point.
+
+## Garde-fous pour la reprise
+
+Avant toute modification, établir une référence vérifiée : état Git,
+interpréteur actif, `python manage.py check`, tests, Flake8, inventaire et
+comptage des données existantes. Ne noter un contrôle comme réussi qu'après
+son exécution réelle.
+
+Prévoir des migrations ordonnées et inspectables : création des nouvelles
+tables, migration de données avec les opérations Django adaptées (par exemple
+`RunPython`), vérification des identifiants et relations, puis seulement
+suppression des anciens modèles/tables. Préserver notamment les clés primaires,
+la relation `Letting.address` et la relation `Profile.user`.
+
+Organisation cible des templates à confirmer lors de l'implémentation :
+`lettings/templates/lettings/` et `profiles/templates/profiles/`, afin d'éviter
+les collisions entre les deux fichiers nommés `index.html`. Les URL racines
+doivent inclure les URL propres aux applications avec leurs espaces de noms,
+sans changer les chemins visibles par les utilisateurs.
