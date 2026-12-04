@@ -149,6 +149,29 @@ configuration, `manage.py check` réussit et la couverture mesurée est de 93 %.
 Le reste de l'étape 2 (scénarios complémentaires et seuil de couverture dans la
 CI) doit attendre la prochaine demande.
 
+### Complément de validation du 4 décembre 2026
+
+- le test 500 appelle désormais une route de test qui lève une exception et
+  vérifie tout le parcours HTTP sous `DEBUG=False` jusqu'au template `500.html` ;
+- trois tests de validation ciblés couvrent les règles principales d'`Address`,
+  la longueur du titre de `Letting` et celle de la ville de `Profile` ;
+- `.coveragerc` limite la mesure aux trois applications, exclut tests et
+  migrations, affiche les lignes manquantes et impose `fail_under = 81` ;
+- les commandes de couverture sont documentées dans le `README` ;
+- audit complet réussi : 17 tests, couverture 93 %, Flake8, contrôle Django et
+  contrôle des migrations ; les 6 adresses, 6 locations et 4 profils sont
+  toujours présents et aucune docstring ne manque.
+
+### Audit des docstrings du 4 décembre 2026
+
+Les docstrings ont été relues selon la convention transmise par l'utilisateur :
+résumé à l'impératif terminé par un point, puis informations utiles sur les
+paramètres, retours et exceptions. Les vues, fonctions de migration, modèles et
+point d'entrée `manage.py` ont été précisés. Les tests conservent une docstring
+courte lorsqu'ils ne reçoivent aucun paramètre métier et ne retournent aucune
+valeur utile. Un contrôle AST confirme que chaque module, classe et fonction a
+une docstring dont le résumé se termine par un point.
+
 ## Garde-fous pour la reprise
 
 Avant toute modification, établir une référence vérifiée : état Git,

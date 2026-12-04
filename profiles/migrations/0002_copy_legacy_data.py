@@ -4,7 +4,15 @@ from django.db import migrations
 
 
 def copy_legacy_profiles(apps, schema_editor):
-    """Copy legacy profiles while preserving identifiers and users."""
+    """Copy legacy profiles while preserving identifiers and users.
+
+    Args:
+        apps: Historical Django application registry for this migration state.
+        schema_editor: Active schema editor providing the database alias.
+
+    Returns:
+        None.
+    """
     legacy_profile = apps.get_model('oc_lettings_site', 'Profile')
     profile = apps.get_model('profiles', 'Profile')
     database_alias = schema_editor.connection.alias
@@ -18,7 +26,15 @@ def copy_legacy_profiles(apps, schema_editor):
 
 
 def restore_legacy_profiles(apps, schema_editor):
-    """Restore current profile data to the legacy table before rollback."""
+    """Restore current profile data to the legacy table before rollback.
+
+    Args:
+        apps: Historical Django application registry for this migration state.
+        schema_editor: Active schema editor providing the database alias.
+
+    Returns:
+        None.
+    """
     legacy_profile = apps.get_model('oc_lettings_site', 'Profile')
     profile = apps.get_model('profiles', 'Profile')
     database_alias = schema_editor.connection.alias

@@ -1,4 +1,4 @@
-"""Namespaced URL routes for the lettings application."""
+"""Define the namespaced URL routes for the lettings application."""
 
 from django.urls import path
 

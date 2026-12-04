@@ -1,4 +1,4 @@
-"""Django settings for the Orange County Lettings website."""
+"""Configure Django for the Orange County Lettings website."""
 
 import os
 

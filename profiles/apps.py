@@ -1,4 +1,4 @@
-"""Django application configuration for profiles."""
+"""Configure the profiles application for Django."""
 
 from django.apps import AppConfig
 

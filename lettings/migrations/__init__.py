@@ -1,1 +1,1 @@
-"""Database migrations for the lettings application."""
+"""Group the database migrations for the lettings application."""

@@ -1,9 +1,28 @@
-"""Tests for project-level pages and error handlers."""
+"""Test project-level pages and error handlers."""
 
-from django.test import RequestFactory, TestCase, override_settings
-from django.urls import reverse
+from django.test import TestCase, override_settings
+from django.urls import path, reverse
 
+from .urls import urlpatterns as project_urlpatterns
 from .views import error_500
+
+
+def raise_server_error(request):
+    """Raise a controlled exception for the 500 integration test.
+
+    Args:
+        request: HTTP request sent by the Django test client.
+
+    Raises:
+        RuntimeError: Always, to exercise the custom server-error handler.
+    """
+    raise RuntimeError('Controlled server error for testing')
+
+
+urlpatterns = [
+    path('server-error/', raise_server_error),
+] + project_urlpatterns
+handler500 = error_500
 
 
 class SiteViewTests(TestCase):
@@ -28,11 +47,13 @@ class SiteViewTests(TestCase):
         self.assertTemplateUsed(response, '404.html')
         self.assertContains(response, 'Page not found', status_code=404)
 
-    def test_server_error_handler_uses_custom_500_page(self):
-        """Render the custom 500 template with the expected status."""
-        request = RequestFactory().get('/server-error/')
+    @override_settings(DEBUG=False, ROOT_URLCONF='oc_lettings_site.tests')
+    def test_server_error_uses_custom_500_page(self):
+        """Render the custom 500 page after an exception during a request."""
+        self.client.raise_request_exception = False
 
-        response = error_500(request)
+        response = self.client.get('/server-error/')
 
         self.assertEqual(response.status_code, 500)
-        self.assertIn(b'Internal server error', response.content)
+        self.assertTemplateUsed(response, '500.html')
+        self.assertContains(response, 'Internal server error', status_code=500)

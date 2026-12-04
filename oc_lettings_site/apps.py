@@ -1,4 +1,4 @@
-"""Django application configuration for the project package."""
+"""Configure the project package as a Django application."""
 
 from django.apps import AppConfig
 

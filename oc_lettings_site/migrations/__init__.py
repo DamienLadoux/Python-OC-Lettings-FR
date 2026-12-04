@@ -1,1 +1,1 @@
-"""Historical database migrations for the project application."""
+"""Group the historical migrations for the project application."""

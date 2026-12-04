@@ -1,1 +1,1 @@
-"""Profiles application package."""
+"""Expose the profiles application package."""

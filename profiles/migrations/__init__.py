@@ -1,1 +1,1 @@
-"""Database migrations for the profiles application."""
+"""Group the database migrations for the profiles application."""

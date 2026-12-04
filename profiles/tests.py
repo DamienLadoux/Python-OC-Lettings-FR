@@ -1,7 +1,8 @@
-"""Tests for the profiles model, URLs, views, and administration."""
+"""Test the profiles model, URLs, views, and administration."""
 
 from django.contrib import admin
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -27,6 +28,15 @@ class ProfileModelTests(TestCase):
     def test_model_is_registered_in_admin(self):
         """Expose the moved model in the Django administration."""
         self.assertIn(Profile, admin.site._registry)
+
+    def test_profile_rejects_overlong_favorite_city(self):
+        """Reject a favorite city longer than the model limit."""
+        self.profile.favorite_city = 'x' * 65
+
+        with self.assertRaises(ValidationError) as error:
+            self.profile.full_clean()
+
+        self.assertIn('favorite_city', error.exception.message_dict)
 
 
 class ProfileViewTests(TestCase):

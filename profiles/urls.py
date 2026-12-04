@@ -1,4 +1,4 @@
-"""Namespaced URL routes for the profiles application."""
+"""Define the namespaced URL routes for the profiles application."""
 
 from django.urls import path
 

@@ -1,11 +1,20 @@
-"""Database models for addresses and lettings."""
+"""Define the database models for addresses and lettings."""
 
 from django.db import models
 from django.core.validators import MaxValueValidator, MinLengthValidator
 
 
 class Address(models.Model):
-    """Postal address associated with a letting."""
+    """Store the postal address associated with a letting.
+
+    Attributes:
+        number: Street number, limited to four digits.
+        street: Street name.
+        city: City name.
+        state: Two-character state code.
+        zip_code: Postal code, limited to five digits.
+        country_iso_code: Three-character country code.
+    """
 
     number = models.PositiveIntegerField(validators=[MaxValueValidator(9999)])
     street = models.CharField(max_length=64)
@@ -28,7 +37,12 @@ class Address(models.Model):
 
 
 class Letting(models.Model):
-    """Property available for letting."""
+    """Store a property available for letting.
+
+    Attributes:
+        title: Public title of the letting.
+        address: Unique postal address associated with the letting.
+    """
 
     title = models.CharField(max_length=256)
     address = models.OneToOneField(Address, on_delete=models.CASCADE)

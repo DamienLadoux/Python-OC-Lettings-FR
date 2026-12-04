@@ -1,4 +1,4 @@
-"""Django application configuration for lettings."""
+"""Configure the lettings application for Django."""
 
 from django.apps import AppConfig
 

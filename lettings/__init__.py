@@ -1,1 +1,1 @@
-"""Lettings application package."""
+"""Expose the lettings application package."""

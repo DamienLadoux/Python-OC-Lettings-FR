@@ -1,0 +1,12 @@
+[run]
+source =
+    oc_lettings_site
+    lettings
+    profiles
+
+[report]
+omit =
+    */tests.py
+    */migrations/*
+fail_under = 81
+show_missing = True

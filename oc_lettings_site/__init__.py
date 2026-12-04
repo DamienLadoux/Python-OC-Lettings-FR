@@ -1,1 +1,1 @@
-"""Project package for the Orange County Lettings website."""
+"""Expose the project package for the Orange County Lettings website."""

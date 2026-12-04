@@ -1,4 +1,4 @@
-"""Root URL configuration for the Orange County Lettings website."""
+"""Define the root URL configuration and custom error handlers."""
 
 from django.contrib import admin
 from django.urls import include, path

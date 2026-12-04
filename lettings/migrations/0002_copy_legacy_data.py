@@ -4,7 +4,15 @@ from django.db import migrations
 
 
 def copy_legacy_lettings(apps, schema_editor):
-    """Copy legacy addresses and lettings while preserving their identifiers."""
+    """Copy legacy lettings while preserving identifiers and relationships.
+
+    Args:
+        apps: Historical Django application registry for this migration state.
+        schema_editor: Active schema editor providing the database alias.
+
+    Returns:
+        None.
+    """
     legacy_address = apps.get_model('oc_lettings_site', 'Address')
     legacy_letting = apps.get_model('oc_lettings_site', 'Letting')
     address = apps.get_model('lettings', 'Address')
@@ -31,7 +39,15 @@ def copy_legacy_lettings(apps, schema_editor):
 
 
 def restore_legacy_lettings(apps, schema_editor):
-    """Restore current letting data to the legacy tables before rollback."""
+    """Restore current letting data to the legacy tables before rollback.
+
+    Args:
+        apps: Historical Django application registry for this migration state.
+        schema_editor: Active schema editor providing the database alias.
+
+    Returns:
+        None.
+    """
     legacy_address = apps.get_model('oc_lettings_site', 'Address')
     legacy_letting = apps.get_model('oc_lettings_site', 'Letting')
     address = apps.get_model('lettings', 'Address')

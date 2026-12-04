@@ -1,6 +1,7 @@
-"""Tests for the lettings models, URLs, views, and administration."""
+"""Test the lettings models, URLs, views, and administration."""
 
 from django.contrib import admin
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -33,6 +34,30 @@ class LettingModelTests(TestCase):
     def test_address_plural_name(self):
         """Use the correct English plural in the administration."""
         self.assertEqual(Address._meta.verbose_name_plural, 'addresses')
+
+    def test_address_rejects_invalid_codes_and_numbers(self):
+        """Reject values outside the validators declared by Address."""
+        self.address.number = 10000
+        self.address.state = 'C'
+        self.address.zip_code = 100000
+        self.address.country_iso_code = 'US'
+
+        with self.assertRaises(ValidationError) as error:
+            self.address.full_clean()
+
+        self.assertEqual(
+            set(error.exception.message_dict),
+            {'number', 'state', 'zip_code', 'country_iso_code'},
+        )
+
+    def test_letting_rejects_overlong_title(self):
+        """Reject a letting title longer than the model limit."""
+        self.letting.title = 'x' * 257
+
+        with self.assertRaises(ValidationError) as error:
+            self.letting.full_clean()
+
+        self.assertIn('title', error.exception.message_dict)
 
     def test_models_are_registered_in_admin(self):
         """Expose the moved models in the Django administration."""
