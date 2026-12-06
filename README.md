@@ -65,8 +65,10 @@ Le rapport exclut les tests et les migrations. La commande `coverage report`
 #### Surveillance Sentry et journalisation
 
 Sentry reçoit les erreurs non gérées, les traces de performance et les logs
-produits par le module standard `logging`. Le DSN et les autres valeurs propres
-à un environnement ne doivent jamais être ajoutés au dépôt.
+produits par le module standard `logging`. Récupérer le DSN dans les paramètres
+du projet Sentry, rubrique **Client Keys (DSN)**, puis le fournir à
+l'application par une variable d'environnement. Le DSN et les autres valeurs
+propres à un environnement ne doivent jamais être ajoutés au dépôt.
 
 Configuration locale sous PowerShell :
 
@@ -74,6 +76,10 @@ Configuration locale sous PowerShell :
 - `$env:SENTRY_ENVIRONMENT="development"`
 - `$env:SENTRY_TRACES_SAMPLE_RATE="1.0"`
 - `python manage.py runserver`
+
+Le serveur doit être lancé depuis le terminal dans lequel ces variables ont
+été définies : elles sont transmises au processus Django, puis lues par
+`settings.py`. Fermer ce terminal supprime ces valeurs de la session locale.
 
 Sous macOS ou Linux, utiliser les mêmes noms avec `export`, par exemple
 `export SENTRY_ENVIRONMENT=development`.
@@ -91,11 +97,21 @@ Variables disponibles :
 - `DJANGO_LOG_LEVEL` contrôle le seuil des logs de la console et vaut `INFO`
   par défaut.
 
-La configuration n'envoie pas les identités utilisateur, cookies, paramètres
-d'URL, corps HTTP ni variables locales de pile. Les logs ne doivent jamais
-contenir de mot de passe, jeton, DSN ou donnée personnelle inutile. Les
-ressources métier absentes produisent un log `WARNING` ; les logs `ERROR` et
-supérieurs créent aussi un événement Sentry.
+La collecte automatique n'envoie pas les identités utilisateur, cookies,
+paramètres d'URL, corps HTTP ni variables locales de pile. Les logs ne doivent
+jamais contenir de mot de passe, jeton, DSN ou donnée personnelle inutile. Les
+logs applicatifs de niveau `WARNING` et supérieur sont transmis à Sentry. Les
+logs `INFO` et supérieurs sont conservés comme fils d'Ariane. Les loggers
+techniques `django.server` et
+`django.utils.autoreload` sont exclus des logs autonomes pour ne pas envoyer
+chaque requête de fichier statique ou rechargement local. Les logs `ERROR` et
+supérieurs créent aussi un événement dans **Issues**.
+
+Les ressources métier absentes et le gestionnaire de page 404 produisent un
+log `WARNING`. Le log centralisé de la page 404 contient uniquement le code
+HTTP, la méthode de requête et le modèle de route Django lorsqu'il est connu ;
+le chemin demandé n'est pas journalisé afin d'éviter l'envoi d'une donnée
+personnelle placée dans une URL.
 
 Pour la production, définir au minimum `DJANGO_DEBUG=False`, une valeur secrète
 et unique dans `DJANGO_SECRET_KEY`, `SENTRY_DSN`,
@@ -103,12 +119,19 @@ et unique dans `DJANGO_SECRET_KEY`, `SENTRY_DSN`,
 Le démarrage est volontairement refusé si `DJANGO_SECRET_KEY` manque lorsque
 le mode debug est désactivé.
 
-Pour vérifier l'intégration, lancer l'application avec le DSN, provoquer une
-exception identifiable depuis une route temporaire, puis confirmer dans les
-pages **Issues**, **Traces** et **Logs** du projet Sentry que l'erreur, sa pile
-et la requête sont présentes. Supprimer ensuite immédiatement cette route de
-test : une route qui provoque volontairement une erreur ne doit jamais être
-exposée en production.
+Pour vérifier les logs depuis un cas d'utilisation réel, lancer l'application
+avec le DSN puis visiter `/lettings/999999/`. La page répond en 404 et le
+message centralisé `Page not found.` doit apparaître dans **Logs**, au niveau
+`WARNING`, avec `http.response.status_code=404`, `http.request.method=GET` et
+`http.route=lettings/<int:letting_id>/`. Les avertissements ne créent pas
+d'entrée dans **Issues**.
+
+Pour vérifier la capture d'erreurs HTTP, ajouter uniquement le temps du test
+une route disponible sous `DEBUG=True` qui lève une exception identifiable.
+Confirmer dans **Issues** et **Traces** que l'erreur non gérée, l'URL, la pile
+d'appels et la ligne du code applicatif sont présentes. Supprimer immédiatement
+la route après la vérification : une route qui provoque volontairement une
+erreur ne doit jamais être exposée en production ni conservée dans un commit.
 
 #### Base de données
 

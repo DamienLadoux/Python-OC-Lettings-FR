@@ -40,12 +40,30 @@ class SiteViewTests(TestCase):
 
     @override_settings(DEBUG=False)
     def test_unknown_url_uses_custom_404_page(self):
-        """Render the custom 404 template for an unknown URL."""
-        response = self.client.get('/unknown-page/')
+        """Render and log the custom 404 page without request contents."""
+        with self.assertLogs('oc_lettings_site.views', level='WARNING') as logs:
+            response = self.client.get('/unknown-page/')
 
         self.assertEqual(response.status_code, 404)
         self.assertTemplateUsed(response, '404.html')
         self.assertContains(response, 'Page not found', status_code=404)
+        record = logs.records[0]
+        self.assertEqual(record.getMessage(), 'Page not found.')
+        self.assertEqual(record.__dict__['http.response.status_code'], 404)
+        self.assertEqual(record.__dict__['http.request.method'], 'GET')
+        self.assertIsNone(record.__dict__['http.route'])
+
+    @override_settings(DEBUG=False)
+    def test_routed_404_logs_the_route_pattern(self):
+        """Log the safe route pattern when a view returns a 404 response."""
+        with self.assertLogs('oc_lettings_site.views', level='WARNING') as logs:
+            response = self.client.get('/lettings/999999/')
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(
+            logs.records[0].__dict__['http.route'],
+            'lettings/<int:letting_id>/',
+        )
 
     @override_settings(DEBUG=False, ROOT_URLCONF='oc_lettings_site.tests')
     def test_server_error_uses_custom_500_page(self):

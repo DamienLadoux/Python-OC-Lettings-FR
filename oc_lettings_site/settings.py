@@ -7,7 +7,7 @@ from pathlib import Path
 
 import sentry_sdk
 from django.core.exceptions import ImproperlyConfigured
-from sentry_sdk.integrations.logging import LoggingIntegration
+from sentry_sdk.integrations.logging import LoggingIntegration, ignore_logger
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -161,13 +161,16 @@ LOGGING = {
 SENTRY_DSN = os.environ.get('SENTRY_DSN')
 
 if SENTRY_DSN:
+    ignore_logger('django.server')
+    ignore_logger('django.utils.autoreload')
     sentry_sdk.init(
         dsn=SENTRY_DSN,
         environment=os.environ.get('SENTRY_ENVIRONMENT', 'development'),
         release=os.environ.get('SENTRY_RELEASE'),
         integrations=[
             LoggingIntegration(
-                level=logging.INFO,
+                level=logging.WARNING,
+                breadcrumb_level=logging.INFO,
                 event_level=logging.ERROR,
             ),
         ],

@@ -206,12 +206,14 @@ Travail réalisé le 4 décembre 2026 :
   `SENTRY_TRACES_SAMPLE_RATE` configurent respectivement l'environnement, la
   version et l'échantillonnage des traces ; le taux par défaut est de `1.0` en
   développement et de `0.1` lorsque `DJANGO_DEBUG=False` ;
-- la collecte Sentry des identités utilisateur, cookies, paramètres d'URL,
-  corps HTTP et variables locales de pile est désactivée pour limiter les
-  données personnelles et sensibles envoyées ;
+- la collecte automatique Sentry des identités utilisateur, cookies,
+  paramètres d'URL, corps HTTP et variables locales de pile est désactivée
+  pour limiter les données personnelles et sensibles envoyées ;
 - le module standard `logging` écrit sur la console à partir du niveau défini
-  par `DJANGO_LOG_LEVEL` (`INFO` par défaut), alimente les logs Sentry et crée
-  un événement Sentry à partir des logs `ERROR` et supérieurs ;
+  par `DJANGO_LOG_LEVEL` (`INFO` par défaut). Sentry reçoit les logs applicatifs
+  à partir de `INFO`, les conserve aussi comme fils d'Ariane et crée un
+  événement à partir des logs `ERROR` et supérieurs. Les loggers techniques
+  `django.server` et `django.utils.autoreload` sont exclus des logs autonomes ;
 - les vues de détail journalisent au niveau `WARNING` les locations et profils
   absents ; le profil demandé n'est pas inclus dans le message afin d'éviter
   d'envoyer un nom d'utilisateur ; les tests 404 existants vérifient ces logs ;
@@ -238,3 +240,47 @@ Le déploiement de cette configuration et la définition de `SENTRY_RELEASE`
 avec le hash du commit restent à effectuer pendant l'étape 4 CI/CD. Aucun
 push n'a été effectué pour ce lot, isolé sur la branche
 `feature/sentry-monitoring`.
+
+### Vérifications complémentaires du 5 décembre 2026
+
+Le chemin de journalisation métier a été vérifié depuis l'application réelle :
+une requête vers `/lettings/999999/` a répondu en 404 et le message
+`Letting not found.` est bien arrivé dans les logs Sentry. L'envoi initial au
+niveau `INFO` faisait également remonter les requêtes de page, CSS, JavaScript,
+images, polices et le rechargement du serveur de développement. Le seuil des
+logs autonomes Sentry a donc été relevé à `WARNING`, tout en gardant les
+`INFO` comme fils d'Ariane attachés aux erreurs. Une seconde requête réelle a
+confirmé que les accès 200 et fichiers statiques restent dans la console sans
+être envoyés comme logs Sentry.
+
+Une nouvelle vérification HTTP de bout en bout a été effectuée avec une route
+temporaire disponible uniquement en mode debug. La requête a répondu en 500 et
+l'événement a été confirmé dans Sentry sous l'identifiant
+`OC-LETTINGS-SITE-3` (`RuntimeError: Sentry HTTP verification 2026-12-05`).
+L'événement contient l'URL de la requête, l'environnement `development`, la
+release détectée, la trace et une pile lisible pointant vers la ligne exacte de
+la vue applicative. Le serveur et la route temporaires ont ensuite été retirés.
+
+Validation après nettoyage : 17 tests réussissent, couverture 93 %, Flake8
+réussit, `manage.py check` ne signale aucun problème et aucune migration n'est
+manquante. La base SQLite modifiée par la connexion à l'administration reste
+un changement local distinct et ne doit pas être incluse dans un commit.
+
+### Supervision centralisée des pages 404 — 6 décembre 2026
+
+La journalisation des mutations de l'administration, jugée hors périmètre, a
+été retirée avec son mixin et ses tests. Le gestionnaire personnalisé de page
+404 produit désormais un log `WARNING` structuré contenant le code HTTP, la
+méthode de requête et le modèle de route Django lorsqu'il est disponible. Le
+chemin demandé n'est pas envoyé afin d'éviter de journaliser un éventuel nom
+d'utilisateur ou une autre donnée personnelle placée dans l'URL.
+
+Le gestionnaire 500 ne produit pas de log supplémentaire : l'intégration
+Django de Sentry capture déjà l'exception non gérée avec sa pile, et un second
+log de niveau `ERROR` créerait un incident en double.
+
+Validation locale : 18 tests réussissent, couverture 92 %, Flake8 réussit,
+`manage.py check` ne signale aucun problème et aucune migration n'est
+manquante. La réception du nouveau log dans Sentry reste à confirmer depuis un
+processus lancé avec `SENTRY_DSN`, cette variable n'étant pas disponible dans
+la session d'exécution utilisée pour ces contrôles.
