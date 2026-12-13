@@ -1,6 +1,11 @@
 """Render pages shared by the Orange County Lettings website."""
 
+import logging
+
 from django.shortcuts import render
+
+
+logger = logging.getLogger(__name__)
 
 
 def index(request):
@@ -25,6 +30,15 @@ def error_404(request, exception):
     Returns:
         An HTTP response with the custom page and a 404 status.
     """
+    resolver_match = request.resolver_match
+    logger.warning(
+        'Page not found.',
+        extra={
+            'http.response.status_code': 404,
+            'http.request.method': request.method,
+            'http.route': resolver_match.route if resolver_match else None,
+        },
+    )
     return render(request, '404.html', status=404)
 
 

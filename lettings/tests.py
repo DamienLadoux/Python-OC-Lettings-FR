@@ -110,6 +110,8 @@ class LettingViewTests(TestCase):
         """Return a not-found response when the letting does not exist."""
         url = reverse('lettings:letting', args=[9999])
 
-        response = self.client.get(url)
+        with self.assertLogs('lettings.views', level='WARNING') as logs:
+            response = self.client.get(url)
 
         self.assertEqual(response.status_code, 404)
+        self.assertIn('Letting not found.', logs.output[0])
