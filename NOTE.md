@@ -352,3 +352,8 @@ Correctif Render : PostgreSQL doit ouvrir chaque session avec le fuseau `UTC`
 pour être compatible avec `USE_TZ=True` et Django 3.0. L'option de connexion
 `-c timezone=UTC` est donc appliquée uniquement au moteur PostgreSQL ; SQLite
 local n'est pas modifié.
+
+Compatibilité Django/PostgreSQL : Django 3.0 utilise `utc_tzinfo_factory`, qui
+est incompatible avec la version 2.9 de psycopg2 dans ce déploiement. La
+dépendance est donc fixée à `psycopg2-binary==2.8.6`, puis l'image Docker doit
+être reconstruite avant le redéploiement Render.
