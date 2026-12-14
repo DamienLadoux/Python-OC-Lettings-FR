@@ -28,7 +28,21 @@ if not SECRET_KEY:
         )
     SECRET_KEY = 'development-only-secret-key'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',')
+    if host.strip()
+]
+if not DEBUG and not ALLOWED_HOSTS:
+    raise ImproperlyConfigured(
+        'DJANGO_ALLOWED_HOSTS must be set when DJANGO_DEBUG is false.'
+    )
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',')
+    if origin.strip()
+]
 
 
 # Application definition
@@ -48,6 +62,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -80,12 +95,56 @@ WSGI_APPLICATION = 'oc_lettings_site.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/3.0/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': os.path.join(BASE_DIR, 'oc-lettings-site.sqlite3'),
+DATABASE_ENGINE = os.environ.get(
+    'DJANGO_DATABASE_ENGINE',
+    'sqlite' if DEBUG else 'postgresql',
+).lower()
+
+if DATABASE_ENGINE == 'sqlite':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': os.environ.get(
+                'DJANGO_DATABASE_PATH',
+                os.path.join(BASE_DIR, 'oc-lettings-site.sqlite3'),
+            ),
+        }
     }
-}
+elif DATABASE_ENGINE in {'postgres', 'postgresql'}:
+    POSTGRES_REQUIRED_SETTINGS = (
+        'POSTGRES_DB',
+        'POSTGRES_USER',
+        'POSTGRES_PASSWORD',
+        'POSTGRES_HOST',
+    )
+    missing_postgres_settings = [
+        setting
+        for setting in POSTGRES_REQUIRED_SETTINGS
+        if not os.environ.get(setting)
+    ]
+    if missing_postgres_settings:
+        raise ImproperlyConfigured(
+            'Missing PostgreSQL settings: '
+            + ', '.join(missing_postgres_settings)
+        )
+
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ['POSTGRES_DB'],
+            'USER': os.environ['POSTGRES_USER'],
+            'PASSWORD': os.environ['POSTGRES_PASSWORD'],
+            'HOST': os.environ['POSTGRES_HOST'],
+            'PORT': os.environ.get('POSTGRES_PORT', '5432'),
+            'OPTIONS': {
+                'sslmode': os.environ.get('POSTGRES_SSLMODE', 'require'),
+            },
+        }
+    }
+else:
+    raise ImproperlyConfigured(
+        'DJANGO_DATABASE_ENGINE must be sqlite or postgresql.'
+    )
 
 
 # Password validation
@@ -128,6 +187,25 @@ STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / "static"]
+STATICFILES_STORAGE = (
+    'whitenoise.storage.CompressedStaticFilesStorage'
+)
+
+
+# Reverse-proxy security
+
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = (
+        os.environ.get('DJANGO_SECURE_SSL_REDIRECT', 'True').lower()
+        == 'true'
+    )
+    SECURE_HSTS_SECONDS = int(
+        os.environ.get('DJANGO_SECURE_HSTS_SECONDS', '3600')
+    )
+    SECURE_REFERRER_POLICY = 'same-origin'
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 
 # Logging

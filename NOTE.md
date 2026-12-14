@@ -284,3 +284,66 @@ Validation locale : 18 tests réussissent, couverture 92 %, Flake8 réussit,
 manquante. La réception du nouveau log dans Sentry reste à confirmer depuis un
 processus lancé avec `SENTRY_DSN`, cette variable n'étant pas disponible dans
 la session d'exécution utilisée pour ces contrôles.
+
+## Étape 4 — CI/CD et déploiement
+
+Travail commencé le 13 décembre 2026 sur `feature/ci-cd`, après fusion locale
+de `feature/sentry-monitoring` dans `master` par le commit de fusion `1be0fd7`.
+Le dépôt distant reste exclusivement le fork personnel de l'utilisateur et
+aucune pull request vers le dépôt OpenClassrooms ne doit être créée.
+
+Décisions confirmées : GitHub Actions et non GitLab CI, registre Docker Hub
+`damienla/oc-lettings`, et hébergement gratuit Render. Azure App Service a été
+étudié mais écarté pour cette démonstration : son offre gratuite n'apporte pas
+de persistance SQLite fiable et nécessite davantage de configuration. Le choix
+Render n'ajoute aucune base ni migration ; la base SQLite intégrée à l'image
+est donc réinitialisée lors du remplacement du conteneur.
+
+Éléments préparés localement :
+
+- paramètres Django de production alimentés par variables d'environnement ;
+- WhiteNoise pour les fichiers statiques et Gunicorn pour le serveur WSGI ;
+- image Docker Python 3.8 exécutée par un utilisateur non privilégié ;
+- démarrage avec migrations existantes et remplacement obligatoire du mot de
+  passe administrateur via `DJANGO_ADMIN_PASSWORD` ;
+- workflow GitHub Actions : qualité sur toutes les branches, construction et
+  publication Docker puis déploiement uniquement sur `master` ;
+- tags Docker `latest` et hash exact du commit, ce dernier étant aussi injecté
+  dans `SENTRY_RELEASE` ;
+- documentation des secrets, variables, contrôles et retour arrière.
+
+Validation locale déjà obtenue : 18 tests, couverture 88 %, Flake8, contrôles
+Django et migrations, collecte des fichiers statiques, validation syntaxique
+du workflow, construction Docker, exécution des migrations dans le conteneur,
+et réponses HTTP 200 pour l'accueil, les locations, l'administration et la
+feuille de style. Le contrôle Django de déploiement conserve volontairement
+les avertissements HSTS `includeSubDomains` et `preload`, qui ne doivent pas
+être activés sans maîtrise durable du domaine.
+
+Étapes externes encore requises : créer le dépôt Docker Hub et son jeton,
+ajouter les secrets GitHub, créer le service Render et ses variables, pousser
+la branche, fusionner dans `master`, puis vérifier l'image publiée, l'URL
+publique, les fichiers statiques et la release Sentry. Ne pas committer la
+modification locale de `oc-lettings-site.sqlite3`.
+
+## Évolution de la base de production
+
+Après échange avec le mentor, SQLite reste réservé au développement local.
+La production doit utiliser PostgreSQL comme SGBD séparé et persistant.
+
+Le code sélectionne SQLite par défaut en local et PostgreSQL lorsque
+`DJANGO_DEBUG=False`, avec possibilité de forcer le moteur par
+`DJANGO_DATABASE_ENGINE`. Les paramètres PostgreSQL sont fournis par
+`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`,
+`POSTGRES_PORT` et `POSTGRES_SSLMODE`.
+
+Le fichier SQLite n'est plus copié dans l'image Docker. Le conteneur applique
+les migrations existantes à la base PostgreSQL au démarrage. La création de la
+base PostgreSQL chez l'hébergeur et la récupération de ses paramètres de
+connexion restent une étape manuelle à réaliser par l'utilisateur.
+
+Validation de cette adaptation : SQLite local, tests et couverture restent
+opérationnels ; le mode `DJANGO_DEBUG=False` exige bien les paramètres
+PostgreSQL ; avec une configuration PostgreSQL complète, `manage.py check`
+réussit sans connexion distante. Aucun service PostgreSQL n'a été créé et
+aucun secret réel n'a été utilisé.

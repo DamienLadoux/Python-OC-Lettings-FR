@@ -1,0 +1,10 @@
+.coverage
+.git
+.github
+.idea
+.pytest_cache
+**/__pycache__
+*.py[cod]
+staticfiles
+oc-lettings-site.sqlite3
+venv

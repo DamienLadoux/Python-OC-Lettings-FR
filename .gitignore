@@ -1,4 +1,6 @@
 **/__pycache__
 *.pyc
 .coverage
+staticfiles/*
+!staticfiles/.gitkeep
 venv
