@@ -347,3 +347,8 @@ opérationnels ; le mode `DJANGO_DEBUG=False` exige bien les paramètres
 PostgreSQL ; avec une configuration PostgreSQL complète, `manage.py check`
 réussit sans connexion distante. Aucun service PostgreSQL n'a été créé et
 aucun secret réel n'a été utilisé.
+
+Correctif Render : PostgreSQL doit ouvrir chaque session avec le fuseau `UTC`
+pour être compatible avec `USE_TZ=True` et Django 3.0. L'option de connexion
+`-c timezone=UTC` est donc appliquée uniquement au moteur PostgreSQL ; SQLite
+local n'est pas modifié.

@@ -138,6 +138,7 @@ elif DATABASE_ENGINE in {'postgres', 'postgresql'}:
             'PORT': os.environ.get('POSTGRES_PORT', '5432'),
             'OPTIONS': {
                 'sslmode': os.environ.get('POSTGRES_SSLMODE', 'require'),
+                'options': '-c timezone=UTC',
             },
         }
     }
