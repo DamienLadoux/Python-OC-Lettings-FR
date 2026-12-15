@@ -19,6 +19,7 @@ RUN python -m pip install --upgrade pip \
 
 COPY . .
 RUN python manage.py collectstatic --noinput \
+    && sed -i 's/\r$//' docker-entrypoint.sh \
     && chmod +x docker-entrypoint.sh \
     && groupadd --system django \
     && useradd --system --gid django --home-dir /app django \

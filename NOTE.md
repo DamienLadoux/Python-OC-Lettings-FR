@@ -320,11 +320,12 @@ feuille de style. Le contrôle Django de déploiement conserve volontairement
 les avertissements HSTS `includeSubDomains` et `preload`, qui ne doivent pas
 être activés sans maîtrise durable du domaine.
 
-Étapes externes encore requises : créer le dépôt Docker Hub et son jeton,
-ajouter les secrets GitHub, créer le service Render et ses variables, pousser
-la branche, fusionner dans `master`, puis vérifier l'image publiée, l'URL
-publique, les fichiers statiques et la release Sentry. Ne pas committer la
-modification locale de `oc-lettings-site.sqlite3`.
+Étapes externes réalisées : dépôt Docker Hub et jeton, secrets GitHub, service
+Render et variables de production, publication de l'image, déploiement sur
+Render, import des données locales vers PostgreSQL et vérification de l'URL
+publique, des fichiers statiques et de Sentry en environnement `production`.
+Ne pas committer la modification locale de `oc-lettings-site.sqlite3` ni les
+fichiers générés dans `staticfiles/`.
 
 ## Évolution de la base de production
 

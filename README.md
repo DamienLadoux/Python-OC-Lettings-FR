@@ -201,6 +201,10 @@ Dans Render, créer un **Web Service** à partir de l'image publique
 `docker.io/damienla/oc-lettings:latest`, désactiver l'auto-déploiement et
 définir au minimum les variables suivantes :
 
+La référence `latest` sert à connecter initialement le service Render. Lors
+d'un push sur `master`, le workflow publie aussi l'image correspondant au hash
+du commit et demande à Render de déployer précisément ce tag immuable.
+
 - `DJANGO_DEBUG=False` ;
 - `DJANGO_DATABASE_ENGINE=postgresql` ;
 - `DJANGO_SECRET_KEY` : valeur longue, aléatoire et propre à la production ;
@@ -260,7 +264,7 @@ Ouvrir ensuite `http://localhost:8000`. Arrêter le conteneur avec
 2. Fusionner la branche dans `master`, puis pousser `master`.
 3. Vérifier successivement les travaux `quality`, `containerize` et `deploy`.
 4. Confirmer dans Docker Hub la présence de `latest` et du tag égal au hash du
-   commit.
+   commit, puis vérifier dans Render que l'image déployée correspond à ce tag.
 5. Sur l'URL publique, contrôler `/`, `/lettings/`, `/profiles/`,
    `/admin/login/` et `/static/css/styles.css`, puis comparer visuellement les
    pages publiques et l'administration avec le site local.
