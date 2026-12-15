@@ -4,3 +4,5 @@
 staticfiles/*
 !staticfiles/.gitkeep
 venv
+AGENTS.md
+NOTE.md
