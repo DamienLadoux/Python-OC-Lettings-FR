@@ -3,6 +3,7 @@
 .coverage
 staticfiles/*
 !staticfiles/.gitkeep
+doc/_build/
 venv
 AGENTS.md
 NOTE.md
