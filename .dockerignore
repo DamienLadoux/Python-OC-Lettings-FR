@@ -5,6 +5,16 @@
 .pytest_cache
 **/__pycache__
 *.py[cod]
+*.env
+.env*
+*.pem
+*.key
+*.p12
+*.pfx
+*credentials*
+*production-data*
+*.log
 staticfiles
 oc-lettings-site.sqlite3
+doc/_build
 venv
