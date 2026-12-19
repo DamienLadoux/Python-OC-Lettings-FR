@@ -1,8 +1,11 @@
 """Test project-level pages and error handlers."""
 
+import logging
+
 from django.test import TestCase, override_settings
 from django.urls import path, reverse
 
+from .settings import RedactHttpQueryFilter
 from .urls import urlpatterns as project_urlpatterns
 from .views import error_500
 
@@ -75,3 +78,25 @@ class SiteViewTests(TestCase):
         self.assertEqual(response.status_code, 500)
         self.assertTemplateUsed(response, '500.html')
         self.assertContains(response, 'Internal server error', status_code=500)
+
+
+class LoggingPrivacyTests(TestCase):
+    """Ensure request query-string values are not retained in log records."""
+
+    def test_http_query_values_are_redacted(self):
+        """Remove names and tokens from an automatically formatted request."""
+        record = logging.LogRecord(
+            name='django.request',
+            level=logging.ERROR,
+            pathname=__file__,
+            lineno=1,
+            msg='GET /?name=Alice&token=fake-token HTTP/1.1',
+            args=(),
+            exc_info=None,
+        )
+
+        RedactHttpQueryFilter().filter(record)
+
+        self.assertNotIn('Alice', record.getMessage())
+        self.assertNotIn('fake-token', record.getMessage())
+        self.assertIn('?[REDACTED]', record.getMessage())

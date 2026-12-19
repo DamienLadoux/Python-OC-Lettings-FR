@@ -2,6 +2,7 @@
 
 import logging
 import os
+import re
 
 from pathlib import Path
 
@@ -213,9 +214,28 @@ if not DEBUG:
 
 LOG_LEVEL = os.environ.get('DJANGO_LOG_LEVEL', 'INFO')
 
+
+class RedactHttpQueryFilter(logging.Filter):
+    """Remove query-string values from messages before they are forwarded."""
+
+    query_string_pattern = re.compile(r"\?[^\s'\"]*")
+
+    def filter(self, record):
+        """Keep the log record while removing URL query-string contents."""
+        message = record.getMessage()
+        record.msg = self.query_string_pattern.sub('?[REDACTED]', message)
+        record.args = ()
+        return True
+
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
+    'filters': {
+        'redact_http_query': {
+            '()': 'oc_lettings_site.settings.RedactHttpQueryFilter',
+        },
+    },
     'formatters': {
         'verbose': {
             'format': '{levelname} {asctime} {name} {message}',
@@ -226,6 +246,7 @@ LOGGING = {
         'console': {
             'class': 'logging.StreamHandler',
             'formatter': 'verbose',
+            'filters': ['redact_http_query'],
         },
     },
     'root': {

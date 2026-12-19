@@ -1,6 +1,7 @@
 **/__pycache__
 *.pyc
 .coverage
+*.sqlite3
 staticfiles/*
 !staticfiles/.gitkeep
 doc/_build/

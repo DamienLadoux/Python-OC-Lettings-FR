@@ -14,11 +14,14 @@ import os
 from django.contrib.auth import get_user_model
 
 username = os.environ.get('DJANGO_ADMIN_USERNAME', 'admin')
-user, _ = get_user_model().objects.get_or_create(username=username)
+user, created = get_user_model().objects.get_or_create(username=username)
 user.is_staff = True
 user.is_superuser = True
-user.set_password(os.environ['DJANGO_ADMIN_PASSWORD'])
-user.save()
+if created:
+    user.set_password(os.environ['DJANGO_ADMIN_PASSWORD'])
+    user.save()
+else:
+    user.save(update_fields=['is_staff', 'is_superuser'])
 "
 
 exec gunicorn oc_lettings_site.wsgi:application \

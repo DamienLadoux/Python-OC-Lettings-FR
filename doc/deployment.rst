@@ -32,6 +32,28 @@ environment variables described in the project's deployment instructions.
 Secrets must be configured in the hosting platform and must never be written
 to the repository.
 
+Initial production data
+-----------------------
+
+The production PostgreSQL database is independent from the local SQLite
+database and starts empty when a new database service is created. Import the
+anonymised initial dataset once, after migrations have run, using the
+production connection settings. Do not import the dataset automatically at
+every container start, because that would duplicate or overwrite production
+data.
+
+The container applies migrations at startup. The sequence migration is
+required because the historical data-copy migrations preserve primary-key
+values. It keeps subsequent PostgreSQL inserts from reusing an existing ID.
+
+Administrator password
+----------------------
+
+``DJANGO_ADMIN_PASSWORD`` is required when the container starts and is used
+only when the configured administrator account is created. A later restart
+does not overwrite a password changed in the Django administration. Change an
+existing password through an explicit Django password-management procedure.
+
 Manual verification
 -------------------
 
@@ -40,6 +62,11 @@ After deployment, verify the home page, public catalogue, profiles,
 Compare the public and administration pages with the local version. Confirm
 that migrations have completed and that the Sentry environment is
 ``production``.
+
+Before a migration or rollback in production, create a PostgreSQL backup.
+Prefer deploying a corrected forward migration or restoring a known-good
+backup/image rather than relying on an application migration rollback that
+could remove rows from the current tables.
 
 Documentation hosting
 ---------------------

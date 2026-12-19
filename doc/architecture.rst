@@ -27,6 +27,8 @@ The main relationships are:
 The database engine is selected through environment variables. SQLite is the
 default local database. PostgreSQL is required for the production deployment.
 Migrations are applied automatically when the production container starts.
+The data-copy migrations preserve legacy identifiers and the follow-up
+sequence migration realigns PostgreSQL sequences before new rows are created.
 
 Static files
 ------------
@@ -40,4 +42,5 @@ Monitoring
 
 Sentry is enabled when ``SENTRY_DSN`` is configured. The environment is
 identified with ``SENTRY_ENVIRONMENT`` and the deployed release can be tied to
-the Git commit using ``SENTRY_RELEASE``.
+the Git commit using ``SENTRY_RELEASE``. HTTP query-string values are redacted
+from log messages before they are forwarded to Sentry.
